@@ -2,6 +2,7 @@
 
 Changes since v2.1.0:
 
+- Pin System.Text.Json to 10.0.16 and enable transitive pinning (#255) (matt-edmondson)
 - Reconcile a default profile created before InitializeAsync with the stored profiles [patch] (#250) (matt-edmondson)
 - Refuse a null chord in BindChord, ExecuteChord and FindCommandByChord whatever the profile [patch] (#231) (matt-edmondson)
 - Keep a bare Menu key apart from Alt [patch] (#234) (matt-edmondson)
