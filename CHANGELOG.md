@@ -2,6 +2,7 @@
 
 Changes since v2.1.0:
 
+- Regenerate package validation suppressions after Polyfill 12 [patch] (matt-edmondson)
 - Pin System.Text.Json to 10.0.16 and enable transitive pinning (#255) (matt-edmondson)
 - Reconcile a default profile created before InitializeAsync with the stored profiles [patch] (#250) (matt-edmondson)
 - Refuse a null chord in BindChord, ExecuteChord and FindCommandByChord whatever the profile [patch] (#231) (matt-edmondson)
