@@ -1,9 +1,6 @@
-## v2.2.1 (patch)
+## v2.2.2-pre.1 (prerelease)
 
-Changes since v2.2.0:
+Changes since v2.2.1:
 
-- Merge main into fix/218-browser-silk-key-names (matt-edmondson)
-- Merge main into fix/218-browser-silk-key-names (Claude)
-- Merge remote-tracking branch 'origin/main' into fix/218-browser-silk-key-names (Claude)
-- Fold browser and Silk.NET letter and digit key names into the plain key [patch] (Claude)
+- Bump the ktsu group with 10 updates (dependabot[bot])
 
