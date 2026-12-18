@@ -131,7 +131,6 @@ public class ModifierAliasNormalizationTests
 	[TestMethod]
 	[DataRow("Numpad1")]
 	[DataRow("NumPad1")]
-	[DataRow("Keypad1")]
 	[DataRow("Key")]
 	[DataRow("KeyAB")]
 	[DataRow("Digit")]

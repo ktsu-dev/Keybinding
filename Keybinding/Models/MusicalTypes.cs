@@ -73,7 +73,7 @@ public sealed class Note : IEquatable<Note>
 	{
 		// Letter and main-row digit keys as UI frameworks name them: WinForms/WPF D0-D9, ImGui
 		// ImGuiKey.Key0-Key9, browser KeyboardEvent.code KeyA-KeyZ and Digit0-Digit9, and Silk.NET
-		// Key.Number0-Number9. Numpad keys (NumPad0-9, Numpad0-9, Keypad0-9) are longer, so they stay distinct.
+		// Key.Number0-Number9. Numpad keys are longer, so they stay distinct from these; see NumpadKey below.
 		if (key.Length == 2 && key[0] == 'D' && key[1] is >= '0' and <= '9')
 		{
 			return key[1..];
@@ -89,6 +89,11 @@ public sealed class Note : IEquatable<Note>
 			&& key[^1] is >= '0' and <= '9')
 		{
 			return key[^1..];
+		}
+
+		if (NumpadKey(key) is string numpad)
+		{
+			return numpad;
 		}
 
 		return key switch
@@ -112,8 +117,8 @@ public sealed class Note : IEquatable<Note>
 				or "LEFTSUPER" or "RIGHTSUPER" or "OSLEFT" or "OSRIGHT" or "LEFTCOMMAND" or "RIGHTCOMMAND"
 				or "LEFT_SUPER" or "RIGHT_SUPER" or "MODSUPER" => "META",
 			// Named separators and punctuation, as written in a profile or by WinForms/WPF (Keys.Oemplus, Key.OemComma).
-			// Only the main-row keys fold: numpad keys (Add, Subtract, Decimal, Multiply, Divide, NumPad0-9) stay
-			// distinct so an app can bind them separately.
+			// Only the main-row keys fold: numpad keys (Add, Subtract, Decimal, Multiply, Divide, NumPad0-9) fold to
+			// NUMPAD<x> instead, in NumpadKey, so an app can bind them separately.
 			// Windows defines these four OEM keys as the same character on every layout.
 			"PLUS" or "OEMPLUS" => "+",
 			"COMMA" or "OEMCOMMA" => ",",
@@ -145,12 +150,48 @@ public sealed class Note : IEquatable<Note>
 			"NUM_LOCK" => nameof(SpecialKeys.NumLock).ToUpperInvariant(),
 			"SCROLL_LOCK" => nameof(SpecialKeys.ScrollLock).ToUpperInvariant(),
 			"PRINT_SCREEN" => nameof(SpecialKeys.PrintScreen).ToUpperInvariant(),
+			// The bracket and grave keys as GLFW (LEFT_BRACKET, GRAVE_ACCENT) and the browser (BracketLeft, Backquote)
+			// name them, folded to the ImGui and Silk.NET spelling.
+			"LEFT_BRACKET" or "BRACKETLEFT" => "LEFTBRACKET",
+			"RIGHT_BRACKET" or "BRACKETRIGHT" => "RIGHTBRACKET",
+			"GRAVE_ACCENT" or "BACKQUOTE" => "GRAVEACCENT",
 			"UP" or "UPARROW" => nameof(SpecialKeys.ArrowUp).ToUpperInvariant(),
 			"DOWN" or "DOWNARROW" => nameof(SpecialKeys.ArrowDown).ToUpperInvariant(),
 			"LEFT" or "LEFTARROW" => nameof(SpecialKeys.ArrowLeft).ToUpperInvariant(),
 			"RIGHT" or "RIGHTARROW" => nameof(SpecialKeys.ArrowRight).ToUpperInvariant(),
 			_ => key
 		};
+	}
+
+	/// <summary>
+	/// The numpad keys other than the digits, as every framework names them after its numpad prefix.
+	/// </summary>
+	private static readonly string[] NumpadOperators = ["ADD", "SUBTRACT", "MULTIPLY", "DIVIDE", "DECIMAL", "ENTER", "EQUAL"];
+
+	/// <summary>
+	/// Folds each framework's name for a numpad key to one canonical NUMPAD&lt;x&gt; name, still distinct from the
+	/// main-row key: WinForms/WPF NumPad1 and bare Add/Subtract/Multiply/Divide/Decimal, browser Numpad1/NumpadEnter,
+	/// ImGui and Silk.NET Keypad1/KeypadAdd, and GLFW KP_1/KP_ENTER.
+	/// </summary>
+	/// <param name="key">An uppercase key name</param>
+	/// <returns>The canonical numpad key name, or <see langword="null"/> when <paramref name="key"/> is not a numpad key</returns>
+	private static string? NumpadKey(string key)
+	{
+		string? suffix = key switch
+		{
+			_ when key.StartsWith("NUMPAD", StringComparison.Ordinal) => key[6..],
+			_ when key.StartsWith("KEYPAD", StringComparison.Ordinal) => key[6..],
+			_ when key.StartsWith("KP_", StringComparison.Ordinal) => key[3..],
+			// WinForms Keys.Add and WPF Key.Add (and so on) are the numpad keys; no framework uses these bare
+			// names for a main-row key.
+			_ when NumpadOperators.Contains(key) && key is not ("ENTER" or "EQUAL") => key,
+			_ => null,
+		};
+
+		return suffix is not null
+			&& ((suffix.Length == 1 && suffix[0] is >= '0' and <= '9') || NumpadOperators.Contains(suffix))
+			? "NUMPAD" + suffix
+			: null;
 	}
 
 	/// <summary>

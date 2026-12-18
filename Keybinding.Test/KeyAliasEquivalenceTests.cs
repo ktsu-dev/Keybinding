@@ -79,6 +79,33 @@ public class KeyAliasEquivalenceTests
 	[DataRow("NUM_LOCK", "NumLock")]
 	[DataRow("SCROLL_LOCK", "ScrollLock")]
 	[DataRow("PRINT_SCREEN", "PrintScreen")]
+	// Numpad, bracket and grave keys across ImGui/Silk.NET, GLFW, WinForms/WPF and the browser (ktsu-dev/Keybinding#244)
+	[DataRow("LeftCtrl+Keypad1", "Ctrl+NumPad1")]
+	[DataRow("LEFT_CONTROL+KP_1", "Ctrl+NumPad1")]
+	[DataRow("Ctrl+Numpad1", "Ctrl+NumPad1")]
+	[DataRow("KP_0", "NumPad0")]
+	[DataRow("Keypad9", "NumPad9")]
+	[DataRow("LeftCtrl+KeypadAdd", "Ctrl+Add")]
+	[DataRow("KP_ADD", "Add")]
+	[DataRow("NumpadAdd", "Add")]
+	[DataRow("KeypadSubtract", "Subtract")]
+	[DataRow("KP_SUBTRACT", "NumpadSubtract")]
+	[DataRow("KeypadMultiply", "Multiply")]
+	[DataRow("KP_MULTIPLY", "NumpadMultiply")]
+	[DataRow("KeypadDivide", "Divide")]
+	[DataRow("KP_DIVIDE", "NumpadDivide")]
+	[DataRow("KeypadDecimal", "Decimal")]
+	[DataRow("KP_DECIMAL", "NumpadDecimal")]
+	[DataRow("LEFT_CONTROL+KP_ENTER", "Ctrl+KeypadEnter")]
+	[DataRow("NumpadEnter", "KeypadEnter")]
+	[DataRow("KP_EQUAL", "KeypadEqual")]
+	[DataRow("NumpadEqual", "KeypadEqual")]
+	[DataRow("LEFT_CONTROL+LEFT_BRACKET", "Ctrl+LeftBracket")]
+	[DataRow("BracketLeft", "LeftBracket")]
+	[DataRow("RIGHT_BRACKET", "RightBracket")]
+	[DataRow("BracketRight", "RightBracket")]
+	[DataRow("LEFT_CONTROL+GRAVE_ACCENT", "Ctrl+GraveAccent")]
+	[DataRow("Backquote", "GraveAccent")]
 	public void Alias_EqualsAndHashesLikeItsCanonicalForm(string alias, string canonical)
 	{
 		Chord fromAlias = Chord.Parse(alias);
@@ -109,6 +136,14 @@ public class KeyAliasEquivalenceTests
 	[DataRow("Ctrl+NumPad1", "Ctrl+1")]
 	[DataRow("Ctrl+Keypad1", "Ctrl+1")]
 	[DataRow("Ctrl+KeypadAdd", "Ctrl++")]
+	[DataRow("Ctrl+KP_1", "Ctrl+1")]
+	[DataRow("Ctrl+KP_1", "Ctrl+D1")]
+	[DataRow("Ctrl+NumPad1", "Ctrl+Key1")]
+	[DataRow("Ctrl+KP_ADD", "Ctrl++")]
+	[DataRow("Ctrl+KP_SUBTRACT", "Ctrl+-")]
+	[DataRow("Ctrl+KP_ENTER", "Ctrl+Enter")]
+	[DataRow("Ctrl+KeypadEnter", "Ctrl+Return")]
+	[DataRow("Ctrl+KP_EQUAL", "Ctrl+=")]
 	public void NumpadKey_StaysDistinctFromTheMainRowKey(string numpad, string mainRow)
 	{
 		Chord fromNumpad = Chord.Parse(numpad);
