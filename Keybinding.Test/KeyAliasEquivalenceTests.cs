@@ -106,6 +106,27 @@ public class KeyAliasEquivalenceTests
 	[DataRow("BracketRight", "RightBracket")]
 	[DataRow("LEFT_CONTROL+GRAVE_ACCENT", "Ctrl+GraveAccent")]
 	[DataRow("Backquote", "GraveAccent")]
+	// SDL, Unity KeyCode and WinUI VirtualKey aliases (ktsu-dev/Keybinding#261)
+	[DataRow("LCtrl+KP_PLUS", "Ctrl+KP_ADD")]
+	[DataRow("LCtrl+KP_MINUS", "Ctrl+KP_SUBTRACT")]
+	[DataRow("LCtrl+KP_PERIOD", "Ctrl+KP_DECIMAL")]
+	[DataRow("LCtrl+KP_EQUALS", "Ctrl+KP_EQUAL")]
+	[DataRow("LCtrl+EQUALS", "Ctrl+Equal")]
+	[DataRow("NUMLOCKCLEAR", "NumLock")]
+	[DataRow("LeftControl+KeypadPlus", "Ctrl+KeypadAdd")]
+	[DataRow("KeypadMinus", "Subtract")]
+	[DataRow("KeypadPeriod", "Decimal")]
+	[DataRow("KeypadEquals", "KeypadEqual")]
+	[DataRow("LeftControl+Alpha1", "Ctrl+D1")]
+	[DataRow("Alpha0", "0")]
+	[DataRow("Alpha9", "9")]
+	[DataRow("LeftMenu+S", "Alt+S")]
+	[DataRow("RightMenu+S", "Alt+S")]
+	[DataRow("Control+NumberPad1", "Ctrl+NumPad1")]
+	[DataRow("NumberPad0", "NumPad0")]
+	[DataRow("NumberPad9", "NumPad9")]
+	[DataRow("CapitalLock", "CapsLock")]
+	[DataRow("NumberKeyLock", "NumLock")]
 	public void Alias_EqualsAndHashesLikeItsCanonicalForm(string alias, string canonical)
 	{
 		Chord fromAlias = Chord.Parse(alias);
@@ -124,6 +145,8 @@ public class KeyAliasEquivalenceTests
 	[DataRow("C+SuperLeft+ShiftRight", "Shift+Meta+C")]
 	[DataRow("X+LEFT_SUPER+LEFT_ALT+LEFT_CONTROL", "Ctrl+Alt+Meta+X")]
 	[DataRow("S+ModSuper+ModShift+ModCtrl", "Ctrl+Shift+Meta+S")]
+	[DataRow("LeftMenu+S", "Alt+S")]
+	[DataRow("RightMenu+S", "Alt+S")]
 	public void LeftAndRightModifiers_SortAndDisplayAsModifiers(string value, string expected) =>
 		Assert.AreEqual(expected, Chord.Parse(value).ToString());
 
@@ -144,6 +167,9 @@ public class KeyAliasEquivalenceTests
 	[DataRow("Ctrl+KP_ENTER", "Ctrl+Enter")]
 	[DataRow("Ctrl+KeypadEnter", "Ctrl+Return")]
 	[DataRow("Ctrl+KP_EQUAL", "Ctrl+=")]
+	[DataRow("Ctrl+KP_PLUS", "Ctrl++")]
+	[DataRow("Ctrl+KeypadPlus", "Ctrl++")]
+	[DataRow("Ctrl+NumberPad1", "Ctrl+1")]
 	public void NumpadKey_StaysDistinctFromTheMainRowKey(string numpad, string mainRow)
 	{
 		Chord fromNumpad = Chord.Parse(numpad);
