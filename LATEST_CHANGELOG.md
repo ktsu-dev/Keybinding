@@ -1,6 +1,6 @@
-## v2.2.2 (patch)
+## v2.2.3-pre.1 (prerelease)
 
-Changes since v2.2.1:
+Changes since v2.2.2:
 
-- Fold every framework's numpad, bracket and grave key names to one canonical name [patch] (Claude)
+- Bump the ktsu group with 1 update (dependabot[bot])
 
