@@ -27,7 +27,7 @@ internal static class DefaultDataDirectory
 	/// <summary>
 	/// Gets the directory every app shared before the default was scoped by app.
 	/// </summary>
-	internal static string LegacyPath => System.IO.Path.Combine(AppDataRoot, FolderName);
+	internal static string LegacyPath => System.IO.Path.Join(AppDataRoot, FolderName);
 
 	private static string AppDataRoot => Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
 
@@ -45,7 +45,7 @@ internal static class DefaultDataDirectory
 			folder = folder.Replace(invalid, '_');
 		}
 
-		return System.IO.Path.Combine(appDataRoot, folder, FolderName);
+		return System.IO.Path.Join(appDataRoot, folder, FolderName);
 	}
 
 	/// <summary>
@@ -79,7 +79,7 @@ internal static class DefaultDataDirectory
 		string[] fileNames = [Constants.Files.ProfilesFileName, Constants.Files.CommandsFileName, Constants.Files.ActiveProfileFileName];
 		try
 		{
-			string[] existing = [.. fileNames.Where(name => File.Exists(System.IO.Path.Combine(legacyDirectory, name)))];
+			string[] existing = [.. fileNames.Where(name => File.Exists(System.IO.Path.Join(legacyDirectory, name)))];
 			if (existing.Length == 0)
 			{
 				return;
@@ -88,14 +88,13 @@ internal static class DefaultDataDirectory
 			Directory.CreateDirectory(directory);
 			foreach (string name in existing)
 			{
-				File.Copy(System.IO.Path.Combine(legacyDirectory, name), System.IO.Path.Combine(directory, name), overwrite: false);
+				File.Copy(System.IO.Path.Join(legacyDirectory, name), System.IO.Path.Join(directory, name), overwrite: false);
 			}
 		}
-		catch (IOException)
+		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
 		{
-		}
-		catch (UnauthorizedAccessException)
-		{
+			// Migration is best effort: without it the app starts with no bindings, as it would with no legacy data.
+			System.Diagnostics.Trace.TraceWarning($"Keybinding: could not copy legacy data from '{legacyDirectory}' to '{directory}': {ex.Message}");
 		}
 	}
 }
