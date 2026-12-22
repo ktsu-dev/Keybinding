@@ -3,6 +3,7 @@
 namespace ktsu.Keybinding.Core.Models;
 
 using ktsu.Keybinding.Core.Contracts;
+using ktsu.Keybinding.Core.Helpers;
 
 /// <summary>
 /// Default implementation of keybinding configuration
@@ -14,7 +15,7 @@ public sealed class KeybindingConfiguration : IKeybindingConfiguration
 	/// </summary>
 	public KeybindingConfiguration()
 	{
-		DataDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Keybinding");
+		DataDirectory = DefaultDataDirectory.Path;
 		DefaultProfileId = "default";
 		DefaultProfileName = "Default";
 		AutoSave = true;

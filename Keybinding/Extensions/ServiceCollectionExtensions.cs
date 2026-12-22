@@ -5,6 +5,7 @@ namespace ktsu.Keybinding.Core.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using ktsu.Keybinding.Core.Contracts;
+using ktsu.Keybinding.Core.Helpers;
 using ktsu.Keybinding.Core.Services;
 
 /// <summary>
@@ -16,13 +17,13 @@ public static class ServiceCollectionExtensions
 	/// Adds keybinding services to the dependency injection container with default configuration
 	/// </summary>
 	/// <param name="services">The service collection</param>
-	/// <param name="dataDirectory">Directory to store keybinding data (optional for JSON repository)</param>
+	/// <param name="dataDirectory">Directory to store keybinding data. Defaults to <c>ApplicationData/&lt;entry assembly name&gt;/Keybinding</c>.</param>
 	/// <returns>The service collection for chaining</returns>
 	public static IServiceCollection AddKeybinding(this IServiceCollection services, string? dataDirectory = null)
 	{
 		return services.AddKeybinding<JsonKeybindingRepository>(serviceProvider =>
 		{
-			string directory = dataDirectory ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Keybinding");
+			string directory = dataDirectory ?? DefaultDataDirectory.GetAndMigrate();
 			return new(directory);
 		});
 	}
@@ -65,13 +66,13 @@ public static class ServiceCollectionExtensions
 	/// Adds keybinding services to the dependency injection container as scoped services
 	/// </summary>
 	/// <param name="services">The service collection</param>
-	/// <param name="dataDirectory">Directory to store keybinding data (optional for JSON repository)</param>
+	/// <param name="dataDirectory">Directory to store keybinding data. Defaults to <c>ApplicationData/&lt;entry assembly name&gt;/Keybinding</c>.</param>
 	/// <returns>The service collection for chaining</returns>
 	public static IServiceCollection AddKeybindingScoped(this IServiceCollection services, string? dataDirectory = null)
 	{
 		return services.AddKeybindingScoped<JsonKeybindingRepository>(serviceProvider =>
 		{
-			string directory = dataDirectory ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Keybinding");
+			string directory = dataDirectory ?? DefaultDataDirectory.GetAndMigrate();
 			return new(directory);
 		});
 	}
