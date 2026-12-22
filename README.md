@@ -267,7 +267,7 @@ data-directory/
 
 Each file is written to a temporary file beside it and moved into place, so a crash during a save leaves the
 old file or the new one, never half of one. Saves from any number of managers in one process are serialized
-per directory. A file that is not valid JSON loads as empty but is first moved aside to
+per directory, however the directory is spelled (a trailing separator, or letter case on Windows and macOS). A file that is not valid JSON loads as empty but is first moved aside to
 `<name>.corrupt-<timestamp>`, so the next save cannot overwrite the only copy; a file with one bad entry loses
 only that entry.
 
