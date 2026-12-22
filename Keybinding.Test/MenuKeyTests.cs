@@ -34,6 +34,17 @@ public class MenuKeyTests
 	}
 
 	[TestMethod]
+	[DataRow("Apps")]
+	[DataRow("ContextMenu")]
+	[DataRow("Applications")]
+	public void ContextMenuKeyAlias_IsTheMenuKeyNotAlt(string alias)
+	{
+		Assert.AreEqual(Chord.Parse("Shift+Menu"), Chord.Parse($"Shift+{alias}"));
+		Assert.AreNotEqual(Chord.Parse("Alt+Shift"), Chord.Parse($"Shift+{alias}"));
+		Assert.AreNotEqual(Chord.Parse("Alt+A"), Chord.Parse($"{alias}+A"));
+	}
+
+	[TestMethod]
 	public void Menu_StaysAKeyOfItsOwn()
 	{
 		Assert.AreEqual("MENU", new Note("Menu").Key.ToString());
