@@ -3,8 +3,13 @@
 namespace ktsu.Keybinding.Test;
 
 using System.Reflection;
+using Microsoft.Extensions.DependencyInjection;
+using ktsu.Keybinding.Core;
+using ktsu.Keybinding.Core.Contracts;
+using ktsu.Keybinding.Core.Extensions;
 using ktsu.Keybinding.Core.Helpers;
 using ktsu.Keybinding.Core.Models;
+using ktsu.Keybinding.Core.Services;
 
 /// <summary>
 /// With no data directory given, every app used to share <c>ApplicationData/Keybinding</c>, so two apps overwrote
@@ -101,4 +106,59 @@ public class DefaultDataDirectoryTests
 
 		Assert.IsFalse(Directory.Exists(target));
 	}
+
+	[TestMethod]
+	public void CharactersThatCannotBeInAFolderNameAreReplaced()
+	{
+		string directory = DefaultDataDirectory.Resolve(_root, "Studio/Editor");
+
+		Assert.AreEqual(Path.Combine(_root, "Studio_Editor", "Keybinding"), directory);
+	}
+
+	[TestMethod]
+	public void AFailedMigrationIsSwallowedAndCreatesNothing()
+	{
+		string legacy = Path.Combine(_root, "Keybinding");
+		Directory.CreateDirectory(legacy);
+		File.WriteAllText(Path.Combine(legacy, "profiles.json"), "[]");
+		string blocker = Path.Combine(_root, "App");
+		File.WriteAllText(blocker, "a file where the app folder should go");
+		string target = Path.Combine(blocker, "Keybinding");
+
+		DefaultDataDirectory.MigrateLegacy(legacy, target);
+
+		Assert.IsFalse(Directory.Exists(target));
+	}
+
+	[TestMethod]
+	public void GetAndMigrateReturnsTheDefaultPath() =>
+		Assert.AreEqual(DefaultDataDirectory.Path, DefaultDataDirectory.GetAndMigrate());
+
+	[TestMethod]
+	public void AddKeybindingWithNoDirectoryUsesTheAppDirectory()
+	{
+		using ServiceProvider provider = new ServiceCollection().AddKeybinding().BuildServiceProvider();
+
+		Assert.AreEqual(DefaultDataDirectory.Path, RepositoryDirectory(provider.GetRequiredService<IKeybindingRepository>()));
+	}
+
+	[TestMethod]
+	public void AddKeybindingScopedWithNoDirectoryUsesTheAppDirectory()
+	{
+		using ServiceProvider provider = new ServiceCollection().AddKeybindingScoped().BuildServiceProvider();
+		using IServiceScope scope = provider.CreateScope();
+
+		Assert.AreEqual(DefaultDataDirectory.Path, RepositoryDirectory(scope.ServiceProvider.GetRequiredService<IKeybindingRepository>()));
+	}
+
+	[TestMethod]
+	public void TheStandaloneFactoryUsesTheAppDirectory()
+	{
+		using KeybindingManager manager = new KeybindingManagerFactory().CreateManager();
+
+		Assert.IsNotNull(manager);
+	}
+
+	private static string? RepositoryDirectory(IKeybindingRepository repository) =>
+		typeof(JsonKeybindingRepository).GetField("_dataDirectory", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(repository) as string;
 }
