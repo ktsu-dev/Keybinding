@@ -72,8 +72,8 @@ public sealed class Note : IEquatable<Note>
 	private static string CanonicalizeKey(string key)
 	{
 		// Letter and main-row digit keys as UI frameworks name them: WinForms/WPF D0-D9, ImGui
-		// ImGuiKey.Key0-Key9, browser KeyboardEvent.code KeyA-KeyZ and Digit0-Digit9, and Silk.NET
-		// Key.Number0-Number9. Numpad keys are longer, so they stay distinct from these; see NumpadKey below.
+		// ImGuiKey.Key0-Key9, browser KeyboardEvent.code KeyA-KeyZ and Digit0-Digit9, Unity KeyCode.Alpha0-Alpha9,
+		// and Silk.NET Key.Number0-Number9. Numpad keys are longer, so they stay distinct from these; see NumpadKey below.
 		if (key.Length == 2 && key[0] == 'D' && key[1] is >= '0' and <= '9')
 		{
 			return key[1..];
@@ -84,7 +84,7 @@ public sealed class Note : IEquatable<Note>
 			return key[3..];
 		}
 
-		if (((key.Length == 6 && key.StartsWith("DIGIT", StringComparison.Ordinal))
+		if (((key.Length == 6 && (key.StartsWith("DIGIT", StringComparison.Ordinal) || key.StartsWith("ALPHA", StringComparison.Ordinal)))
 			|| (key.Length == 7 && key.StartsWith("NUMBER", StringComparison.Ordinal)))
 			&& key[^1] is >= '0' and <= '9')
 		{
@@ -107,8 +107,9 @@ public sealed class Note : IEquatable<Note>
 				or "LEFT_CONTROL" or "RIGHT_CONTROL" or "MODCTRL" => "CTRL",
 			// The bare name "Menu" is not folded: it is Alt only in Win32/WinForms (VK_MENU, Keys.Menu), while GLFW,
 			// Silk.NET, ImGui and SDL use it for the application/context-menu key. Folding it would merge that key
-			// into the Alt modifier. LMenu/RMenu are unambiguous and stay Alt; a WinForms host maps Keys.Menu itself.
-			"OPTION" or "LMENU" or "RMENU" or "LEFTALT" or "RIGHTALT" or "LALT" or "RALT"
+			// into the Alt modifier. LMenu/RMenu (WinForms) and LeftMenu/RightMenu (WinUI VirtualKey) are unambiguous
+			// and stay Alt; a WinForms host maps Keys.Menu itself.
+			"OPTION" or "LMENU" or "RMENU" or "LEFTMENU" or "RIGHTMENU" or "LEFTALT" or "RIGHTALT" or "LALT" or "RALT"
 				or "ALTLEFT" or "ALTRIGHT" or "LEFT_ALT" or "RIGHT_ALT" or "MODALT" => "ALT",
 			"SHIFTKEY" or "LSHIFTKEY" or "RSHIFTKEY" or "LEFTSHIFT" or "RIGHTSHIFT" or "LSHIFT" or "RSHIFT"
 				or "SHIFTLEFT" or "SHIFTRIGHT" or "LEFT_SHIFT" or "RIGHT_SHIFT" or "MODSHIFT" => "SHIFT",
@@ -132,7 +133,8 @@ public sealed class Note : IEquatable<Note>
 			"BACK" => nameof(SpecialKeys.Backspace).ToUpperInvariant(),
 			"PRIOR" => nameof(SpecialKeys.PageUp).ToUpperInvariant(),
 			"NEXT" => nameof(SpecialKeys.PageDown).ToUpperInvariant(),
-			"CAPITAL" or "CAPS" => nameof(SpecialKeys.CapsLock).ToUpperInvariant(),
+			// WinForms Capital, WinUI CapitalLock
+			"CAPITAL" or "CAPS" or "CAPITALLOCK" => nameof(SpecialKeys.CapsLock).ToUpperInvariant(),
 			// System.ConsoleKey.Spacebar, and WinForms Keys.Snapshot/Keys.Scroll
 			"SPACEBAR" => nameof(SpecialKeys.Space).ToUpperInvariant(),
 			"SNAPSHOT" => nameof(SpecialKeys.PrintScreen).ToUpperInvariant(),
@@ -147,7 +149,10 @@ public sealed class Note : IEquatable<Note>
 			"PAGE_UP" => nameof(SpecialKeys.PageUp).ToUpperInvariant(),
 			"PAGE_DOWN" => nameof(SpecialKeys.PageDown).ToUpperInvariant(),
 			"CAPS_LOCK" => nameof(SpecialKeys.CapsLock).ToUpperInvariant(),
-			"NUM_LOCK" => nameof(SpecialKeys.NumLock).ToUpperInvariant(),
+			// GLFW, SDL, WinUI
+			"NUM_LOCK" or "NUMLOCKCLEAR" or "NUMBERKEYLOCK" => nameof(SpecialKeys.NumLock).ToUpperInvariant(),
+			// SDL SDLK_EQUALS, Unity KeyCode.Equals
+			"EQUALS" => "EQUAL",
 			"SCROLL_LOCK" => nameof(SpecialKeys.ScrollLock).ToUpperInvariant(),
 			"PRINT_SCREEN" => nameof(SpecialKeys.PrintScreen).ToUpperInvariant(),
 			// The bracket and grave keys as GLFW (LEFT_BRACKET, GRAVE_ACCENT) and the browser (BracketLeft, Backquote)
@@ -180,6 +185,8 @@ public sealed class Note : IEquatable<Note>
 		string? suffix = key switch
 		{
 			_ when key.StartsWith("NUMPAD", StringComparison.Ordinal) => key[6..],
+			// WinUI VirtualKey.NumberPad0-9
+			_ when key.StartsWith("NUMBERPAD", StringComparison.Ordinal) => key[9..],
 			_ when key.StartsWith("KEYPAD", StringComparison.Ordinal) => key[6..],
 			_ when key.StartsWith("KP_", StringComparison.Ordinal) => key[3..],
 			// WinForms Keys.Add and WPF Key.Add (and so on) are the numpad keys; no framework uses these bare
@@ -188,8 +195,22 @@ public sealed class Note : IEquatable<Note>
 			_ => null,
 		};
 
-		return suffix is not null
-			&& ((suffix.Length == 1 && suffix[0] is >= '0' and <= '9') || NumpadOperators.Contains(suffix))
+		if (suffix is null)
+		{
+			return null;
+		}
+
+		// SDL KP_* and Unity KeyCode.Keypad* operator synonyms
+		suffix = suffix switch
+		{
+			"PLUS" => "ADD",
+			"MINUS" => "SUBTRACT",
+			"PERIOD" => "DECIMAL",
+			"EQUALS" => "EQUAL",
+			_ => suffix,
+		};
+
+		return (suffix.Length == 1 && suffix[0] is >= '0' and <= '9') || NumpadOperators.Contains(suffix)
 			? "NUMPAD" + suffix
 			: null;
 	}
