@@ -256,7 +256,17 @@ The demo includes:
 
 ## Data Storage
 
-By default, the library stores data in JSON format in the specified directory:
+By default, the library stores data in JSON format in the specified directory. When no directory is given
+(`AddKeybinding()`, `AddKeybindingScoped()` or `KeybindingManagerFactory.CreateManager()`), it uses a folder named
+after the app's entry assembly, so two apps on one machine keep separate profiles:
+
+-   Windows: `%APPDATA%\<app>\Keybinding`
+-   Linux: `~/.config/<app>/Keybinding`
+-   macOS: `~/Library/Application Support/<app>/Keybinding`, or `~/.config/<app>/Keybinding` on older .NET versions
+
+Earlier versions used one shared `Keybinding` folder for every app. The first time an app uses its own folder,
+the files in that shared folder are copied into it, so the app keeps its bindings. The shared folder is left in
+place, because other apps may still read it.
 
 ```
 data-directory/
