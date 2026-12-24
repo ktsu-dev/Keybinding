@@ -106,6 +106,13 @@ public class KeyAliasEquivalenceTests
 	[DataRow("BracketRight", "RightBracket")]
 	[DataRow("LEFT_CONTROL+GRAVE_ACCENT", "Ctrl+GraveAccent")]
 	[DataRow("Backquote", "GraveAccent")]
+	[DataRow("Shift+Apps", "Shift+Menu")]
+	[DataRow("Shift+ContextMenu", "Shift+Menu")]
+	[DataRow("Shift+Applications", "Shift+Menu")]
+	[DataRow("LGui+C", "Meta+C")]
+	[DataRow("RGui+C", "Meta+C")]
+	[DataRow("Gui+C", "Meta+C")]
+	[DataRow("Ctrl+Quote", "Ctrl+Apostrophe")]
 	public void Alias_EqualsAndHashesLikeItsCanonicalForm(string alias, string canonical)
 	{
 		Chord fromAlias = Chord.Parse(alias);
@@ -124,6 +131,8 @@ public class KeyAliasEquivalenceTests
 	[DataRow("C+SuperLeft+ShiftRight", "Shift+Meta+C")]
 	[DataRow("X+LEFT_SUPER+LEFT_ALT+LEFT_CONTROL", "Ctrl+Alt+Meta+X")]
 	[DataRow("S+ModSuper+ModShift+ModCtrl", "Ctrl+Shift+Meta+S")]
+	[DataRow("LGui+C", "Meta+C")]
+	[DataRow("C+RGui+LCtrl", "Ctrl+Meta+C")]
 	public void LeftAndRightModifiers_SortAndDisplayAsModifiers(string value, string expected) =>
 		Assert.AreEqual(expected, Chord.Parse(value).ToString());
 
@@ -172,6 +181,8 @@ public class KeyAliasEquivalenceTests
 	[DataRow("Ctrl+Oem5", "Ctrl+\\")]
 	[DataRow("Ctrl+Oemtilde", "Ctrl+`")]
 	[DataRow("Ctrl+Oem3", "Ctrl+`")]
+	[DataRow("Ctrl+OemQuotes", "Ctrl+Quote")]
+	[DataRow("Ctrl+OemQuotes", "Ctrl+Apostrophe")]
 	public void LayoutDependentOemKey_StaysDistinctFromItsUsLayoutCharacter(string oem, string usCharacter)
 	{
 		Chord fromOem = Chord.Parse(oem);

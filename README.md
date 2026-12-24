@@ -256,7 +256,17 @@ The demo includes:
 
 ## Data Storage
 
-By default, the library stores data in JSON format in the specified directory:
+By default, the library stores data in JSON format in the specified directory. When no directory is given
+(`AddKeybinding()`, `AddKeybindingScoped()` or `KeybindingManagerFactory.CreateManager()`), it uses a folder named
+after the app's entry assembly, so two apps on one machine keep separate profiles:
+
+-   Windows: `%APPDATA%\<app>\Keybinding`
+-   Linux: `~/.config/<app>/Keybinding`
+-   macOS: `~/Library/Application Support/<app>/Keybinding`, or `~/.config/<app>/Keybinding` on older .NET versions
+
+Earlier versions used one shared `Keybinding` folder for every app. The first time an app uses its own folder,
+the files in that shared folder are copied into it, so the app keeps its bindings. The shared folder is left in
+place, because other apps may still read it.
 
 ```
 data-directory/
@@ -265,8 +275,8 @@ data-directory/
 └── active-profile.json    # Currently active profile ID
 ```
 
-Each file is written to a temporary file beside it and moved into place, so a crash during a save leaves the
-old file or the new one, never half of one. Saves from any number of managers in one process are serialized
+Each file is written to a temporary file beside it, flushed to disk, and moved into place, so a crash or power
+loss during a save leaves the old file or the new one, never half of one. Saves from any number of managers in one process are serialized
 per directory, however the directory is spelled (a trailing separator, or letter case on Windows and macOS). A file that is not valid JSON loads as empty but is first moved aside to
 `<name>.corrupt-<timestamp>`, so the next save cannot overwrite the only copy; a file with one bad entry loses
 only that entry.

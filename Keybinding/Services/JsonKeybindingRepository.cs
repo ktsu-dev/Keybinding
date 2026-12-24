@@ -4,6 +4,7 @@ namespace ktsu.Keybinding.Core.Services;
 
 using System.Collections.Concurrent;
 using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using ktsu.Keybinding.Core.Contracts;
@@ -18,8 +19,8 @@ using ktsu.Keybinding.Core.Models;
 /// uses the same directory, so concurrent saves cannot lose each other's profiles or commands.
 /// </para>
 /// <para>
-/// Each file is written to a temporary file beside it and then moved over it, so a crash part-way through a
-/// save leaves either the old file or the new one, never a truncated one.
+/// Each file is written to a temporary file beside it, flushed to stable storage, and then moved over it, so a
+/// crash or power loss part-way through a save leaves either the old file or the new one, never a truncated one.
 /// </para>
 /// <para>
 /// A file that is not valid JSON at all loads as empty, but is first moved aside to
@@ -421,7 +422,7 @@ public sealed class JsonKeybindingRepository : IKeybindingRepository
 		string tempPath = Path.Combine(directory, $"{Path.GetFileName(path)}.{Guid.NewGuid():N}.tmp");
 		try
 		{
-			await File.WriteAllTextAsync(tempPath, contents).ConfigureAwait(false);
+			await WriteFlushedToDiskAsync(tempPath, contents).ConfigureAwait(false);
 			if (File.Exists(path))
 			{
 				if (!OperatingSystem.IsWindows())
@@ -443,6 +444,30 @@ public sealed class JsonKeybindingRepository : IKeybindingRepository
 				File.Delete(tempPath);
 			}
 		}
+	}
+
+	/// <summary>
+	/// Raised with a temporary file's path once its contents have been flushed to stable storage, before it is
+	/// moved over the file it replaces. Lets tests observe the order of the flush and the move.
+	/// </summary>
+	internal static event Action<string>? TemporaryFileFlushed;
+
+	/// <summary>
+	/// Writes a new file and flushes it to stable storage before returning, so a power loss or kernel crash after
+	/// the following move cannot leave the moved file empty: the move can otherwise reach the disk before the data.
+	/// </summary>
+	[System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1849:Call async methods when in an async method", Justification = "FlushAsync only empties the stream's buffer; Flush(true) is the only call that flushes to stable storage.")]
+	private static async Task WriteFlushedToDiskAsync(string path, string contents)
+	{
+		byte[] bytes = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(contents);
+		FileStream stream = new(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, bufferSize: 4096, FileOptions.Asynchronous);
+		await using (stream.ConfigureAwait(false))
+		{
+			await stream.WriteAsync(bytes).ConfigureAwait(false);
+			stream.Flush(flushToDisk: true);
+		}
+
+		TemporaryFileFlushed?.Invoke(path);
 	}
 
 	/// <summary>

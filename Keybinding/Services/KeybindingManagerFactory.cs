@@ -4,6 +4,7 @@ namespace ktsu.Keybinding.Core.Services;
 
 using System;
 using ktsu.Keybinding.Core.Contracts;
+using ktsu.Keybinding.Core.Helpers;
 
 /// <summary>
 /// Default factory implementation for creating KeybindingManager instances
@@ -48,7 +49,7 @@ public sealed class KeybindingManagerFactory : IKeybindingManagerFactory
 		}
 
 		// Fallback to default implementation
-		string defaultDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Keybinding");
+		string defaultDirectory = DefaultDataDirectory.GetAndMigrate();
 		return new KeybindingManager(defaultDirectory);
 	}
 

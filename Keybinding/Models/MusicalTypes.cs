@@ -115,7 +115,13 @@ public sealed class Note : IEquatable<Note>
 			"WIN" or "WINDOWS" or "CMD" or "COMMAND" or "SUPER" or "LWIN" or "RWIN" or "LEFTWINDOWS" or "RIGHTWINDOWS"
 				or "LEFTMETA" or "RIGHTMETA" or "METALEFT" or "METARIGHT" or "SUPERLEFT" or "SUPERRIGHT"
 				or "LEFTSUPER" or "RIGHTSUPER" or "OSLEFT" or "OSRIGHT" or "LEFTCOMMAND" or "RIGHTCOMMAND"
-				or "LEFT_SUPER" or "RIGHT_SUPER" or "MODSUPER" => "META",
+				or "LEFT_SUPER" or "RIGHT_SUPER" or "MODSUPER"
+				// SDL SDLK_LGUI/SDLK_RGUI and KMOD_GUI, siblings of the LCTRL/LALT/LSHIFT names above
+				or "GUI" or "LGUI" or "RGUI" => "META",
+			// The application/context-menu key (VK_APPS) as the frameworks that do not call it Menu name it:
+			// WinForms Keys.Apps and WPF Key.Apps, browser KeyboardEvent.code ContextMenu, and System.ConsoleKey.Applications.
+			// They fold to MENU, the GLFW, Silk.NET, ImGui and SDL name, which stays a key of its own (see above).
+			"APPS" or "CONTEXTMENU" or "APPLICATIONS" => "MENU",
 			// Named separators and punctuation, as written in a profile or by WinForms/WPF (Keys.Oemplus, Key.OemComma).
 			// Only the main-row keys fold: numpad keys (Add, Subtract, Decimal, Multiply, Divide, NumPad0-9) fold to
 			// NUMPAD<x> instead, in NumpadKey, so an app can bind them separately.
@@ -155,6 +161,9 @@ public sealed class Note : IEquatable<Note>
 			"LEFT_BRACKET" or "BRACKETLEFT" => "LEFTBRACKET",
 			"RIGHT_BRACKET" or "BRACKETRIGHT" => "RIGHTBRACKET",
 			"GRAVE_ACCENT" or "BACKQUOTE" => "GRAVEACCENT",
+			// Browser KeyboardEvent.code Quote, folded to the ImGui, Silk.NET and GLFW spelling. Both name the physical
+			// key, so this is not the layout-dependent OEM case above: OemQuotes stays distinct.
+			"QUOTE" => "APOSTROPHE",
 			"UP" or "UPARROW" => nameof(SpecialKeys.ArrowUp).ToUpperInvariant(),
 			"DOWN" or "DOWNARROW" => nameof(SpecialKeys.ArrowDown).ToUpperInvariant(),
 			"LEFT" or "LEFTARROW" => nameof(SpecialKeys.ArrowLeft).ToUpperInvariant(),
