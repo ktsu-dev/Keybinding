@@ -37,6 +37,34 @@ public interface IKeybindingRepository
 	public Task DeleteProfileAsync(string profileId);
 
 	/// <summary>
+	/// Deletes some stored profiles and saves others, as one operation
+	/// </summary>
+	/// <param name="profiles">The profiles to save, each replacing a stored profile with the same ID</param>
+	/// <param name="deletedProfileIds">The IDs of the stored profiles to delete</param>
+	/// <returns>Task representing the async operation</returns>
+	/// <remarks>
+	/// The default implementation deletes and then saves one profile at a time, so a crash part-way through leaves
+	/// some changes applied and others not. A repository that stores every profile together should override it to
+	/// apply all of them in one write.
+	/// </remarks>
+	public async Task SaveProfilesAsync(IEnumerable<Profile> profiles, IEnumerable<string> deletedProfileIds)
+	{
+		Ensure.NotNull(profiles);
+		Ensure.NotNull(deletedProfileIds);
+
+		List<Profile> profilesToSave = [.. profiles];
+		foreach (string profileId in deletedProfileIds)
+		{
+			await DeleteProfileAsync(profileId).ConfigureAwait(false);
+		}
+
+		foreach (Profile profile in profilesToSave)
+		{
+			await SaveProfileAsync(profile).ConfigureAwait(false);
+		}
+	}
+
+	/// <summary>
 	/// Saves commands to persistent storage
 	/// </summary>
 	/// <param name="commands">The commands to save</param>
