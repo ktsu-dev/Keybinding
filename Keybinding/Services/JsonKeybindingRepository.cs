@@ -180,6 +180,50 @@ public sealed class JsonKeybindingRepository : IKeybindingRepository
 		});
 	}
 
+	/// <inheritdoc/>
+	/// <remarks>
+	/// The stored profiles are read, changed and written back once, under the directory lock, so the save replaces
+	/// the profiles file once however many profiles it touches, and a crash leaves either all of it or none of it.
+	/// </remarks>
+	public Task SaveProfilesAsync(IEnumerable<Profile> profiles, IEnumerable<string> deletedProfileIds)
+	{
+		Ensure.NotNull(profiles);
+		Ensure.NotNull(deletedProfileIds);
+
+		List<Profile> profilesToSave = [.. profiles];
+		if (profilesToSave.Any(p => p is null))
+		{
+			throw new ArgumentException("Profiles cannot contain null", nameof(profiles));
+		}
+
+		HashSet<string> idsToDelete = new(StringComparer.Ordinal);
+		foreach (string profileId in deletedProfileIds)
+		{
+			if (string.IsNullOrWhiteSpace(profileId))
+			{
+				throw new ArgumentException("Profile ID cannot be null or whitespace", nameof(deletedProfileIds));
+			}
+
+			idsToDelete.Add(profileId.Trim());
+		}
+
+		return WithLockAsync(async () =>
+		{
+			List<Profile> stored = await LoadAllProfilesUnlockedAsync().ConfigureAwait(false);
+
+			// Apply the changes in the order the default implementation does: every deletion, then every save,
+			// each save replacing the stored profile with the same ID
+			stored.RemoveAll(p => idsToDelete.Contains(p.Id));
+			foreach (Profile profile in profilesToSave)
+			{
+				stored.RemoveAll(p => p.Id == profile.Id);
+				stored.Add(profile);
+			}
+
+			await WriteProfilesUnlockedAsync(stored).ConfigureAwait(false);
+		});
+	}
+
 	private Task WriteProfilesUnlockedAsync(IEnumerable<Profile> profiles)
 	{
 		IEnumerable<ProfileDto> profileDtos = profiles.Select(p => new ProfileDto

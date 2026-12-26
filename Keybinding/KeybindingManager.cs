@@ -311,10 +311,9 @@ public sealed class KeybindingManager(
 			deletedProfileIds = [.. _persistedProfileIds.Where(id => !profileIds.Contains(id))];
 		}
 
-		await AsyncBatchHelper.ForEachAsync(deletedProfileIds, Repository.DeleteProfileAsync).ConfigureAwait(false);
-
-		// Save profiles using batch helper
-		await AsyncBatchHelper.ForEachAsync(profiles, Repository.SaveProfileAsync).ConfigureAwait(false);
+		// One repository call for every deletion and save, so the JSON repository rewrites profiles.json once rather
+		// than once per profile, and a crash cannot leave the stored set half-saved (ktsu-dev/Keybinding#199)
+		await Repository.SaveProfilesAsync(profiles, deletedProfileIds).ConfigureAwait(false);
 
 		lock (_persistedStateLock)
 		{
