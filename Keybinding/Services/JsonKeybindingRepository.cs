@@ -30,12 +30,18 @@ using ktsu.Keybinding.Core.Models;
 /// </remarks>
 public sealed class JsonKeybindingRepository : IKeybindingRepository
 {
-	// One lock per data directory, shared by every repository in the process over that directory
-	private static readonly ConcurrentDictionary<string, SemaphoreSlim> DirectoryLocks = new(StringComparer.Ordinal);
+	// One lock per data directory, shared by every repository in the process over that directory. Windows and
+	// macOS volumes are case-insensitive by default, so there two spellings differing only in case name one folder.
+	private static readonly ConcurrentDictionary<string, SemaphoreSlim> DirectoryLocks = new(
+		OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
 
 	private readonly string _dataDirectory;
 	private readonly JsonSerializerOptions _jsonOptions;
-	private readonly SemaphoreSlim _lock;
+
+	/// <summary>
+	/// Gets the lock that serializes every read-modify-write of this repository's data directory.
+	/// </summary>
+	internal SemaphoreSlim DirectoryLock { get; }
 
 	private const string ProfilesFileName = Constants.Files.ProfilesFileName;
 	private const string CommandsFileName = Constants.Files.CommandsFileName;
@@ -55,7 +61,8 @@ public sealed class JsonKeybindingRepository : IKeybindingRepository
 		// Resolve a relative directory once, so a later change of the current directory moves neither
 		// the files this repository reads and writes nor the lock that guards them.
 		_dataDirectory = Path.GetFullPath(dataDirectory.Trim());
-		_lock = DirectoryLocks.GetOrAdd(_dataDirectory, _ => new SemaphoreSlim(1, 1));
+		// A trailing separator names the same folder, so it must not name a second lock.
+		DirectoryLock = DirectoryLocks.GetOrAdd(Path.TrimEndingDirectorySeparator(_dataDirectory), _ => new SemaphoreSlim(1, 1));
 		_jsonOptions = new JsonSerializerOptions
 		{
 			WriteIndented = true,
@@ -357,7 +364,7 @@ public sealed class JsonKeybindingRepository : IKeybindingRepository
 
 	private async Task WithLockAsync(Func<Task> action)
 	{
-		await _lock.WaitAsync().ConfigureAwait(false);
+		await DirectoryLock.WaitAsync().ConfigureAwait(false);
 		try
 		{
 			await EnsureInitializedAsync().ConfigureAwait(false);
@@ -365,13 +372,13 @@ public sealed class JsonKeybindingRepository : IKeybindingRepository
 		}
 		finally
 		{
-			_lock.Release();
+			DirectoryLock.Release();
 		}
 	}
 
 	private async Task<T> WithLockAsync<T>(Func<Task<T>> action)
 	{
-		await _lock.WaitAsync().ConfigureAwait(false);
+		await DirectoryLock.WaitAsync().ConfigureAwait(false);
 		try
 		{
 			await EnsureInitializedAsync().ConfigureAwait(false);
@@ -379,7 +386,7 @@ public sealed class JsonKeybindingRepository : IKeybindingRepository
 		}
 		finally
 		{
-			_lock.Release();
+			DirectoryLock.Release();
 		}
 	}
 
